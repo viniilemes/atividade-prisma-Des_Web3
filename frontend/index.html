@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Gerenciamento de Carros</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+
+    h1, h2 {
+      text-align: center;
+      color: #2c3e50;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    input, button {
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #3498db;
+    }
+
+    button {
+      background: #3498db;
+      color: white;
+      cursor: pointer;
+      transition: 0.3s;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #2980b9;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 20px;
+    }
+
+    li {
+      background: #ecf0f1;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-edit {
+      background: #f1c40f;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-delete {
+      background: #e74c3c;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Cadastro de Carros</h1>
+    <form id="carroForm">
+      <input type="text" id="modelo" placeholder="Modelo" required>
+      <input type="text" id="marca" placeholder="Marca" required>
+      <input type="number" id="ano" placeholder="Ano" required>
+      <button type="submit">Adicionar Carro</button>
+    </form>
+
+    <h2>Lista de Carros</h2>
+    <ul id="listaCarros"></ul>
+  </div>
+
+  <script>
+    async function carregarCarros() {
+      const res = await fetch("http://localhost:3000/carros");
+      const carros = await res.json();
+      document.getElementById("listaCarros").innerHTML =
+        carros.map(c => `
+          <li>
+            <span><strong>${c.modelo}</strong> - ${c.marca} (${c.ano})</span>
+            <div class="actions">
+              <button class="btn-edit" onclick="editarCarro(${c.id}, '${c.modelo}', '${c.marca}', ${c.ano})">Editar</button>
+              <button class="btn-delete" onclick="excluirCarro(${c.id})">Excluir</button>
+            </div>
+          </li>
+        `).join("");
+    }
+
+    document.getElementById("carroForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const modelo = document.getElementById("modelo").value;
+      const marca = document.getElementById("marca").value;
+      const ano = parseInt(document.getElementById("ano").value);
+
+      await fetch("http://localhost:3000/carros", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ modelo, marca, ano })
+      });
+
+      e.target.reset();
+      carregarCarros();
+    });
+
+    async function excluirCarro(id) {
+      await fetch(`http://localhost:3000/carros/${id}`, { method: "DELETE" });
+      carregarCarros();
+    }
+
+    async function editarCarro(id, modelo, marca, ano) {
+      const novoModelo = prompt("Novo modelo:", modelo);
+      const novaMarca = prompt("Nova marca:", marca);
+      const novoAno = prompt("Novo ano:", ano);
+
+      if (novoModelo && novaMarca && novoAno) {
+        await fetch(`http://localhost:3000/carros/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ modelo: novoModelo, marca: novaMarca, ano: parseInt(novoAno) })
+        });
+        carregarCarros();
+      }
+    }
+
+    carregarCarros();
+  </script>
+</body>
+</html>

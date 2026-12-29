@@ -20,3 +20,8 @@ build/
 coverage/
 
 *.tgz
+
+# Configurações locais
+.env
+.env.*
+!.env.example
